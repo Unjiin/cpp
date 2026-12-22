@@ -1,4 +1,4 @@
-// Copyright 2026 Unjiin
+
 #include <iostream>
 
 #ifdef _WIN32

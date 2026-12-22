@@ -1,4 +1,4 @@
-// Copyright 2026 Unjiin
+
 #pragma once
 
 #include <cstddef>
