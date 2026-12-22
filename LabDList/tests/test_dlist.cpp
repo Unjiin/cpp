@@ -165,7 +165,18 @@ TEST(DListIteratorTest, RejectsIteratorsFromAnotherList) {
     EXPECT_NE(list.end(), other.end());
     EXPECT_THROW(list.end() - other.begin(), std::invalid_argument);
     EXPECT_THROW(list.insert(other.end(), 1), std::invalid_argument);
+    EXPECT_THROW(list.insert(other.begin(), 1), std::invalid_argument);
     EXPECT_THROW(list.erase(other.begin()), std::invalid_argument);
     EXPECT_TRUE(list.empty());
     EXPECT_EQ(*other.begin(), 7);
+}
+
+TEST(DListIteratorTest, RejectsUnboundPositionsWithoutChangingList) {
+    DLinkedList<int> list;
+    list.push_back(5);
+    DLinkedList<int>::Iterator unbound;
+    EXPECT_THROW(list.insert(unbound, 1), std::invalid_argument);
+    EXPECT_THROW(list.erase(unbound), std::invalid_argument);
+    EXPECT_EQ(list.size(), 1u);
+    EXPECT_EQ(*list.begin(), 5);
 }

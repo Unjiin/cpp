@@ -19,12 +19,8 @@ class DLinkedList {
 
 public:
     class Iterator {
-        friend class DLinkedList;
-
         Node* node_ = nullptr;
         DLinkedList* list_ = nullptr;
-
-        Iterator(Node* node, DLinkedList* list) : node_(node), list_(list) {}
 
         std::ptrdiff_t position() const {
             std::ptrdiff_t index = 0;
@@ -41,6 +37,22 @@ public:
 
     public:
         Iterator() = default;
+        Iterator(Node* node, DLinkedList* list) : node_(node), list_(list) {}
+
+        // Только сам список может менять связи между узлами.
+        Iterator insertBefore(DLinkedList& list, T&& value) const {
+            if (list_ != &list) {
+                throw std::invalid_argument("Foreign iterator");
+            }
+            return list.insertNode(node_, std::move(value));
+        }
+
+        Iterator eraseFrom(DLinkedList& list) const {
+            if (list_ != &list || node_ == nullptr) {
+                throw std::invalid_argument("Invalid erase position");
+            }
+            return list.eraseNode(node_);
+        }
 
         T& operator*() const {
             if (node_ == nullptr) {
@@ -185,12 +197,44 @@ public:
     iterator end() { return iterator(nullptr, this); }
 
     iterator insert(iterator pos, T value) {
-        if (pos.list_ != this) {
-            throw std::invalid_argument("Foreign iterator");
-        }
+        return pos.insertBefore(*this, std::move(value));
+    }
 
-        // Вставляем перед pos. Если pos == end(), добавляем после хвоста.
-        Node* right = pos.node_;
+    iterator erase(iterator pos) {
+        return pos.eraseFrom(*this);
+    }
+
+    void push_front(T value) {
+        insertNode(head_, std::move(value));
+    }
+
+    void push_back(T value) {
+        insertNode(nullptr, std::move(value));
+    }
+
+    void pop_front() {
+        if (empty()) {
+            throw std::out_of_range("List is empty");
+        }
+        eraseNode(head_);
+    }
+
+    void pop_back() {
+        if (empty()) {
+            throw std::out_of_range("List is empty");
+        }
+        eraseNode(tail_);
+    }
+
+    void clear() {
+        while (!empty()) {
+            pop_front();
+        }
+    }
+
+private:
+    iterator insertNode(Node* right, T&& value) {
+        // Если правого соседа нет, вставляем после хвоста.
         Node* left = right == nullptr ? tail_ : right->prev;
         Node* node = new Node{std::move(value), left, right};
 
@@ -210,21 +254,9 @@ public:
         return iterator(node, this);
     }
 
-    void push_front(T value) {
-        insert(begin(), std::move(value));
-    }
-
-    void push_back(T value) {
-        insert(end(), std::move(value));
-    }
-
-    iterator erase(iterator pos) {
-        if (pos.list_ != this || pos.node_ == nullptr) {
-            throw std::invalid_argument("Invalid erase position");
-        }
-
-        Node* left = pos.node_->prev;
-        Node* right = pos.node_->next;
+    iterator eraseNode(Node* node) {
+        Node* left = node->prev;
+        Node* right = node->next;
 
         if (left != nullptr) {
             left->next = right;
@@ -238,28 +270,8 @@ public:
             tail_ = left;
         }
 
-        delete pos.node_;
+        delete node;
         --size_;
         return iterator(right, this);
-    }
-
-    void pop_front() {
-        if (empty()) {
-            throw std::out_of_range("List is empty");
-        }
-        erase(begin());
-    }
-
-    void pop_back() {
-        if (empty()) {
-            throw std::out_of_range("List is empty");
-        }
-        erase(iterator(tail_, this));
-    }
-
-    void clear() {
-        while (!empty()) {
-            pop_front();
-        }
     }
 };

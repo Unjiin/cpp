@@ -62,9 +62,9 @@ Set& Set::operator-=(std::size_t element) {
 }
 
 Set& Set::operator*=(std::size_t element) {
-    const bool present = is_member(element);
+    const bool was_member = is_member(element);
     bits_ = BitField(universe_size());
-    if (present) {
+    if (was_member) {
         insert(element);
     }
     return *this;
@@ -138,14 +138,14 @@ Set::operator BitField() const {
 
 std::ostream& operator<<(std::ostream& output, const Set& set) {
     output << "{ ";
-    bool first = true;
+    bool first_element = true;
     for (std::size_t index = 0; index < set.universe_size(); ++index) {
         if (set.bits_.get(index)) {
-            if (!first) {
+            if (!first_element) {
                 output << ", ";
             }
             output << index + 1;
-            first = false;
+            first_element = false;
         }
     }
     return output << " }";
@@ -169,7 +169,7 @@ std::istream& operator>>(std::istream& input, Set& set) {
     }
 
     std::vector<std::size_t> elements;
-    std::size_t universe = set.universe_size();
+    std::size_t parsed_universe_size = set.universe_size();
     while (true) {
         input >> std::ws;
         std::size_t value{};
@@ -178,10 +178,10 @@ std::istream& operator>>(std::istream& input, Set& set) {
             input.setstate(std::ios::failbit);
             return input;
         }
-        if (set.universe_size() == 0 && value > universe) {
-            universe = value;
+        if (set.universe_size() == 0 && value > parsed_universe_size) {
+            parsed_universe_size = value;
         }
-        if (value > universe) {
+        if (value > parsed_universe_size) {
             input.setstate(std::ios::failbit);
             return input;
         }
@@ -198,7 +198,7 @@ std::istream& operator>>(std::istream& input, Set& set) {
         }
     }
 
-    Set parsed(universe);
+    Set parsed(parsed_universe_size);
     for (std::size_t element : elements) {
         parsed.insert(element);
     }

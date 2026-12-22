@@ -16,7 +16,7 @@ TEST(QueueTest, StartsEmptyAndRejectsAccess) {
   EXPECT_THROW(view.front(), std::out_of_range);
 }
 
-TEST(QueueTest, GrowsAfterWrappingAround) {
+TEST(QueueTest, ExpandsBufferAfterWrappingAround) {
   TQueue<int> queue;
   for (int value = 0; value < 4; ++value) {
     queue.push(value);
@@ -35,7 +35,7 @@ TEST(QueueTest, GrowsAfterWrappingAround) {
   EXPECT_TRUE(queue.empty());
 }
 
-TEST(QueueTest, CopiesFrontBeforeGrowing) {
+TEST(QueueTest, CopiesFrontBeforeBufferExpansion) {
   TQueue<std::string> queue;
   for (const char* word : {"first", "second", "third", "fourth"}) {
     queue.push(word);
@@ -85,7 +85,7 @@ TEST(QueueTest, ReusesSourceAfterMoveConstructionAndAssignment) {
   EXPECT_EQ(moved.pop(), 4);
 }
 
-TEST(QueueTest, GrowsWithMoveOnlyElements) {
+TEST(QueueTest, ExpandsBufferWithMoveOnlyElements) {
   TQueue<std::unique_ptr<int>> queue;
   for (int i = 0; i < 10; ++i) {
     queue.push(std::make_unique<int>(i));

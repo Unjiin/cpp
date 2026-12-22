@@ -52,7 +52,7 @@ TEST(TVectorTest, SupportsPushInsertAndErase) {
     EXPECT_EQ(vector, (TVector<int>{1, 3, 4, 5}));
 }
 
-TEST(TVectorTest, GrowsCapacity) {
+TEST(TVectorTest, IncreasesCapacityWhenFull) {
     TVector<int> vector;
     for (int value = 0; value < 16; ++value) {
         vector.push_back(value);
@@ -74,7 +74,7 @@ TEST(TVectorTest, ThrowsForInvalidAccess) {
     EXPECT_THROW(vector.erase(1), std::out_of_range);
 }
 
-TEST(TVectorTest, InsertsItsOwnElementsBeforeShiftingOrGrowing) {
+TEST(TVectorTest, InsertsOwnElementsBeforeShiftingOrReallocating) {
     TVector<std::string> words{"a", "b", "c"};
     words.insert(words[1], 0);
     EXPECT_EQ(words, (TVector<std::string>{"b", "a", "b", "c"}));
@@ -127,6 +127,19 @@ TEST(TVectorTest, InvalidInputKeepsOldValues) {
     std::istringstream incomplete("3 10 20");
     EXPECT_THROW(incomplete >> vector, std::invalid_argument);
     EXPECT_EQ(vector, (TVector<int>{7, 8}));
+}
+
+TEST(TVectorTest, SizeMustBeASeparateInteger) {
+    TVector<double> vector{7.0};
+    std::istringstream fractional("1.5 2");
+    EXPECT_FALSE(fractional >> vector);
+    EXPECT_EQ(vector, (TVector<double>{7.0}));
+
+    std::istringstream valid("1\t.5 0");
+    ASSERT_TRUE(valid >> vector);
+    EXPECT_EQ(vector, (TVector<double>{0.5}));
+    ASSERT_TRUE(valid >> vector);
+    EXPECT_TRUE(vector.is_empty());
 }
 
 TEST(TVectorTest, CopiesIndependently) {

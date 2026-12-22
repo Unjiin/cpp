@@ -11,71 +11,71 @@ class MultiStack {
     };
 
     struct Stack {
-        int top = -1;
+        int top_index = -1;
         int size = 0;
     };
 
     std::vector<Cell> cells_;
     std::vector<Stack> stacks_;
-    int free_ = 0;
+    int first_free_ = 0;
 
 public:
-    MultiStack(int stackCount, int capacity) {
-        if (stackCount <= 0 || capacity <= 0) {
+    MultiStack(int stack_count, int capacity) {
+        if (stack_count <= 0 || capacity <= 0) {
             throw std::invalid_argument("Stack count and capacity must be positive");
         }
-        stacks_.resize(stackCount);
+        stacks_.resize(stack_count);
         cells_.resize(capacity);
         for (int i = 0; i < capacity - 1; ++i) {
             cells_[i].next = i + 1;
         }
     }
 
-    bool full() const { return free_ == -1; }
-    int size(int id) const { return stacks_.at(id).size; }
-    bool empty(int id) const { return size(id) == 0; }
+    bool full() const { return first_free_ == -1; }
+    int size(int stack_id) const { return stacks_.at(stack_id).size; }
+    bool empty(int stack_id) const { return size(stack_id) == 0; }
 
-    void push(int id, int value) {
-        Stack& stack = stacks_.at(id);
+    void push(int stack_id, int value) {
+        Stack& stack = stacks_.at(stack_id);
         if (full()) {
             throw std::overflow_error("No free cells");
         }
 
         // Забираем первую свободную ячейку.
-        int index = free_;
-        free_ = cells_[index].next;
+        int index = first_free_;
+        first_free_ = cells_[index].next;
 
         // Ставим её над прежней вершиной.
         cells_[index].value = value;
-        cells_[index].next = stack.top;
-        stack.top = index;
+        cells_[index].next = stack.top_index;
+        stack.top_index = index;
         ++stack.size;
     }
 
-    int top(int id) const {
-        const Stack& stack = stacks_.at(id);
-        if (stack.top == -1) {
+    int top(int stack_id) const {
+        const Stack& stack = stacks_.at(stack_id);
+        if (stack.top_index == -1) {
             throw std::out_of_range("Stack is empty");
         }
-        return cells_[stack.top].value;
+        return cells_[stack.top_index].value;
     }
 
-    int pop(int id) {
-        int value = top(id);
-        Stack& stack = stacks_[id];
-        int index = stack.top;
-        stack.top = cells_[index].next;
+    int pop(int stack_id) {
+        int value = top(stack_id);
+        Stack& stack = stacks_[stack_id];
+        int index = stack.top_index;
+        stack.top_index = cells_[index].next;
         --stack.size;
 
         // Возвращаем ячейку в начало цепочки свободных.
-        cells_[index].next = free_;
-        free_ = index;
+        cells_[index].next = first_free_;
+        first_free_ = index;
         return value;
     }
 
-    void clear(int id) {
-        while (!empty(id)) {
-            pop(id);
+    void clear(int stack_id) {
+        while (!empty(stack_id)) {
+            pop(stack_id);
         }
     }
 };

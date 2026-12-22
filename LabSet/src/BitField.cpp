@@ -82,9 +82,9 @@ BitField BitField::operator|(const BitField& other) const {
 }
 
 void BitField::clear_unused_bits() noexcept {
-    const std::size_t used = bit_count_ % bits_per_word;
-    if (used != 0) {
-        words_.back() &= (1u << used) - 1u;
+    const std::size_t used_bits = bit_count_ % bits_per_word;
+    if (used_bits != 0) {
+        words_.back() &= (1u << used_bits) - 1u;
     }
 }
 

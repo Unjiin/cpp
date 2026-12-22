@@ -53,28 +53,29 @@ std::size_t size_ = 0;
 
 ```cpp
 if (size_ == buffer_.size()) {
-    grow();
+    expand_buffer();
 }
-buffer_[(head_ + size_) % buffer_.size()].emplace(std::move(value));
+const std::size_t tail_index = (head_ + size_) % buffer_.size();
+buffer_[tail_index].emplace(std::move(value));
 ++size_;
 ```
 
 1. Если заняты все ячейки, делаем массив больше.
-2. Вычисляем индекс первой свободной позиции после последнего элемента.
+2. В `tail_index` сохраняем индекс первой свободной позиции после последнего элемента.
 3. `emplace` создаёт объект непосредственно в пустой ячейке. `std::move` разрешает перенести содержимое параметра, например владение динамически созданным объектом.
 4. Размер увеличивается после создания элемента. Если создать объект не удалось, счётчик не изменится.
 
 Почему аргумент передан по значению? Рассмотрим `q.push(q.front())` у заполненной очереди строк. Параметр `value` получит копию первой строки до входа в функцию. При расширении старый массив будет освобождён. Локальная копия останется доступной. Ссылка на строку из старого массива к этому моменту уже была бы недействительна.
 
-### `grow()`
+### `expand_buffer()`
 
 ```cpp
-std::vector<std::optional<T>> bigger(buffer_.size() * 2);
+std::vector<std::optional<T>> new_buffer(buffer_.size() * 2);
 for (std::size_t i = 0; i < size_; ++i) {
     auto& element = *buffer_[(head_ + i) % buffer_.size()];
-    bigger[i].emplace(std::move_if_noexcept(element));
+    new_buffer[i].emplace(std::move_if_noexcept(element));
 }
-buffer_ = std::move(bigger);
+buffer_ = std::move(new_buffer);
 head_ = 0;
 ```
 
@@ -82,7 +83,7 @@ head_ = 0;
 
 Звёздочка перед `buffer_[...]` достаёт значение из занятого `optional`. Поскольку `i < size_`, по правилам очереди эта позиция заполнена. `auto&` связывает имя с элементом без лишней копии.
 
-`std::move_if_noexcept` выбирает перемещение, если оно гарантированно не выбрасывает исключений или копирование недоступно. В остальных случаях можно сохранить исходные значения, сделав копии. В конце новый массив переходит в `buffer_`, первый элемент теперь лежит на позиции 0. `size_` не меняется. Шестёрку добавит сам `push` после возврата из `grow`.
+`std::move_if_noexcept` выбирает перемещение, если оно гарантированно не выбрасывает исключений или копирование недоступно. В остальных случаях можно сохранить исходные значения, сделав копии. В конце новый массив переходит в `buffer_`, первый элемент теперь лежит на позиции 0. `size_` не меняется. Шестёрку добавит сам `push` после возврата из `expand_buffer`.
 
 ### `front()`
 
@@ -130,7 +131,7 @@ TQueue(TQueue&& other) : TQueue() { swap(other); }
 |---|---|
 | `front`, `pop`, `empty`, `size` | O(1) |
 | `push` без расширения | O(1) |
-| `grow` и вызвавший его `push` | O(n) |
+| `expand_buffer` и вызвавший его `push` | O(n) |
 | `push` в длинной серии | амортизированное O(1) |
 | `clear` | O(n) |
 | Копирование всего буфера | O(c) |
@@ -145,6 +146,6 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-В GoogleTest сценарий `GrowsAfterWrappingAround` повторяет таблицу. `CopiesFrontBeforeGrowing` проверяет вставку из самой очереди. `ReusesSourceAfterMoveConstructionAndAssignment` снова добавляет элементы в обе очереди после перемещения. Остальные проверки касаются пустой очереди, копии, очистки и `std::unique_ptr`.
+В GoogleTest сценарий `ExpandsBufferAfterWrappingAround` повторяет таблицу. `CopiesFrontBeforeBufferExpansion` проверяет вставку из самой очереди. `ReusesSourceAfterMoveConstructionAndAssignment` снова добавляет элементы в обе очереди после перемещения. Остальные проверки касаются пустой очереди, копии, очистки и `std::unique_ptr`.
 
 **Для самопроверки.** В буфере на восемь мест `head_ == 6` и `size_ == 3`. Заняты позиции 6, 7 и 0. Следующий `push` попадёт в позицию 1. Сравнить с вариантом без вычисления индексов можно в [очереди на списке](../LabQueueOnList/README.md).

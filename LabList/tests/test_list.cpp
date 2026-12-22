@@ -1,6 +1,7 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -104,6 +105,31 @@ TEST(ListTest, ConstAccess) {
     EXPECT_EQ(list.front(), "one");
     EXPECT_EQ(list.back(), "two");
     EXPECT_EQ(list.size(), 2u);
+}
+
+TEST(ListTest, ConstIteratorReadsValuesWithoutAllowingWrites) {
+    const List<std::string> words{"red", "green", "blue"};
+    auto it = words.begin();
+    static_assert(std::is_same_v<decltype(*it), const std::string&>);
+    static_assert(std::is_same_v<decltype(it.operator->()), const std::string*>);
+
+    std::string result;
+    for (const auto& word : words) {
+        result += word;
+    }
+    EXPECT_EQ(result, "redgreenblue");
+    EXPECT_EQ((it + 1)->size(), 5u);
+    EXPECT_EQ(*it++, "red");
+    it += 2;
+    EXPECT_EQ(it, words.end());
+    EXPECT_THROW(*it, std::out_of_range);
+    EXPECT_THROW(++it, std::out_of_range);
+}
+
+TEST(ListTest, ConstViewOfEmptyListHasNoElements) {
+    const List<int> empty;
+    EXPECT_EQ(empty.begin(), empty.end());
+    EXPECT_THROW(empty.begin() + 1, std::out_of_range);
 }
 
 TEST(ListTest, IteratorChecksEndAndSupportsArrow) {

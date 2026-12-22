@@ -2,6 +2,7 @@
 
 #include "TMemData.h"
 
+#include <cctype>
 #include <cstddef>
 #include <initializer_list>
 #include <istream>
@@ -68,7 +69,7 @@ public:
         insert(value, 0);
     }
 
-    // Take a copy before resizing or shifting elements of the same vector.
+    // Сохраняем значение до изменения массива, например при v.push_back(v[0]).
     void push_back(T value) {
         memory_.ensure_capacity(memory_.size_ + 1);
         memory_.data_[memory_.size_] = std::move(value);
@@ -158,6 +159,11 @@ public:
     friend std::istream& operator>>(std::istream& input, TVector& vector) {
         std::ptrdiff_t size{};
         if (!(input >> size)) {
+            return input;
+        }
+        // В записи «1.5» дробная часть не должна стать первым элементом.
+        if (!input.eof() && !std::isspace(input.peek())) {
+            input.setstate(std::ios::failbit);
             return input;
         }
         if (size < 0) {

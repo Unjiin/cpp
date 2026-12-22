@@ -24,9 +24,10 @@ class TQueue {
 
   void push(T value) {
     if (size_ == buffer_.size()) {
-      grow();
+      expand_buffer();
     }
-    buffer_[(head_ + size_) % buffer_.size()].emplace(std::move(value));
+    const std::size_t tail_index = (head_ + size_) % buffer_.size();
+    buffer_[tail_index].emplace(std::move(value));
     ++size_;
   }
 
@@ -70,14 +71,14 @@ class TQueue {
     std::swap(size_, other.size_);
   }
 
-  void grow() {
-    std::vector<std::optional<T>> bigger(buffer_.size() * 2);
+  void expand_buffer() {
+    std::vector<std::optional<T>> new_buffer(buffer_.size() * 2);
     // Переносим элементы в порядке очереди, даже если начало буфера было в середине.
     for (std::size_t i = 0; i < size_; ++i) {
       auto& element = *buffer_[(head_ + i) % buffer_.size()];
-      bigger[i].emplace(std::move_if_noexcept(element));
+      new_buffer[i].emplace(std::move_if_noexcept(element));
     }
-    buffer_ = std::move(bigger);
+    buffer_ = std::move(new_buffer);
     head_ = 0;
   }
 
